@@ -12,7 +12,7 @@ rc: ./.lefthook-rc
 pre-commit:
   jobs:
     - name: skyway lint
-      glob: "**/*.sky"
+      glob: "**.sky"
       run: skyway lint {staged_files}
 
     - name: manifest validate
@@ -25,5 +25,5 @@ pre-commit:
       run: printf '%s\0' {staged_files} | xargs -0 -n 1 bash -n
 
     - name: yaml check
-      glob: "**/*.{yaml,yml}"
+      glob: "**.{yaml,yml}"
       run: bash scripts/yaml-check.sh {staged_files}
