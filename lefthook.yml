@@ -7,6 +7,8 @@
 #                         (layer 1 = python yaml.safe_load; layer 2 = yamllint if present)
 #
 # Full static analysis (shellcheck, yamllint) also runs in CI on every push.
+rc: ./.lefthook-rc
+
 pre-commit:
   jobs:
     - name: skyway lint
@@ -18,8 +20,9 @@ pre-commit:
       run: bash scripts/validate-manifest.sh
 
     - name: bash syntax
-      glob: "**/*.sh"
-      run: bash -n {staged_files}
+      glob: "**.sh"
+      # One file per call: `bash -n a b` only parses `a`.
+      run: printf '%s\0' {staged_files} | xargs -0 -n 1 bash -n
 
     - name: yaml check
       glob: "**/*.{yaml,yml}"
