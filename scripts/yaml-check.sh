@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # yaml-check.sh — validate YAML files in two layers.
 #
-# Layer 1: python3 yaml.safe_load — syntax, zero deps, runs everywhere
-# Layer 2: yamllint             — style and structure (pre-installed on ubuntu-latest;
-#                                 skipped with a warning when absent locally)
+# Layer 1: python3 yaml.safe_load : syntax (needs PyYAML)
+# Layer 2: yamllint             : style and structure
+#
+# A missing PyYAML or yamllint skips its layer with one line. When CI is set it
+# is an error instead.
 #
 # Usage:
 #   bash scripts/yaml-check.sh              # scan all *.yaml / *.yml in the repo
@@ -29,13 +31,20 @@ if [ "${#FILES[@]}" -eq 0 ]; then
 fi
 
 # ── layer 1: syntax ───────────────────────────────────────────────────────────
-echo "Layer 1: YAML syntax (yaml.safe_load)"
-for f in "${FILES[@]}"; do
-  if ! python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" "$f" 2>/dev/null; then
-    echo "  FAIL: $f"
-    ERRORS=$((ERRORS + 1))
-  fi
-done
+if python3 -c "import yaml" 2>/dev/null; then
+  echo "Layer 1: YAML syntax (yaml.safe_load)"
+  for f in "${FILES[@]}"; do
+    if ! python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" "$f" 2>/dev/null; then
+      echo "  FAIL: $f"
+      ERRORS=$((ERRORS + 1))
+    fi
+  done
+elif [ -n "${CI:-}" ]; then
+  echo "Layer 1: python3 cannot import yaml (PyYAML), required when CI is set" >&2
+  ERRORS=$((ERRORS + 1))
+else
+  echo "Layer 1: skipped, python3 cannot import yaml (PyYAML)"
+fi
 
 # ── layer 2: lint ─────────────────────────────────────────────────────────────
 if command -v yamllint &>/dev/null; then
@@ -47,6 +56,9 @@ if command -v yamllint &>/dev/null; then
   fi
   # shellcheck disable=SC2086
   yamllint $CONFIG_ARG "${FILES[@]}" || ERRORS=$((ERRORS + 1))
+elif [ -n "${CI:-}" ]; then
+  echo "Layer 2: yamllint not installed, required when CI is set" >&2
+  ERRORS=$((ERRORS + 1))
 else
   echo "Layer 2: yamllint not installed — skipping (runs in CI)"
 fi
