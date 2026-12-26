@@ -15,11 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Layer 1 — syntax: fast bash -n parse on every shell script
+      # Layer 1 — syntax: fast bash -n parse on every shell script.
+      # One file per call: `bash -n a b` only parses `a`.
       - name: Syntax (bash -n)
         run: |
-          find . -name '*.sh' -not -path './.git/*' \
-            | xargs --no-run-if-empty bash -n
+          find . -name '*.sh' -not -path './.git/*' -print0 \
+            | xargs -0 -n 1 bash -n
 
       # Layer 2 — lint: static analysis via shellcheck
       - name: Lint (shellcheck)
